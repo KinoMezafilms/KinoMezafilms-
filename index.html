@@ -831,6 +831,8 @@ async function downloadAndSavePoster(id,imageUrl){
  return localUrl;
 }
 async function getPoster(movie){
+ /* Для «Гарри Поттер: Волшебники выпечки» постер скрыт по просьбе владельца сайта. */
+ if(String(movie.id)==="harry_potter_baking")return null;
  /* Загруженный в Supabase постер всегда важнее старого локального кэша. */
  if(movie.poster_uri){posterCache.set(movie.id,movie.poster_uri);return movie.poster_uri;}
  if(posterCache.has(movie.id))return posterCache.get(movie.id);
