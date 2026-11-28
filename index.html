@@ -1089,7 +1089,7 @@ let movieStreams={};
 function mapDbMovie(row){
  return {id:row.id,title:row.title,year:row.year||0,genre:row.genre||"Без жанра",
  rating:Number(row.rating||0),description:row.description||"",wiki:row.wiki||row.title,
- poster_uri:row.poster_uri||null,is_new:!!row.is_new,is_popular:!!row.is_popular,
+ poster_uri:row.poster_url||row.poster_uri||null,is_new:!!row.is_new,is_popular:!!row.is_popular,
  video_url:movieStreams[row.id]?.video_url||"",trailer_url:movieStreams[row.id]?.trailer_url||""};
 }
 async function loadFromSupabase(){
