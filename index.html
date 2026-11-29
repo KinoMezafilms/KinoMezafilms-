@@ -561,24 +561,23 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
    <button onclick="socialSetTab('messages')">💬 Сообщения</button>
   </nav>
   <section class="social-panel" id="socialAuthPanel">
-   <h2>Войти или создать аккаунт</h2>
-   <p class="muted">Используй email и пароль. После регистрации подтверди email, если Supabase попросит.</p>
+   <h2>Войти</h2>
+   <p class="muted">Введи email и пароль. Если ты здесь впервые, выбери создание аккаунта — никнейм будет один для сайта и Premium.</p>
    <div class="social-grid">
-    <input id="socialUsernameSignup" type="text" placeholder="Придумай уникальный никнейм (3–20 символов)" maxlength="20" autocomplete="username">
+    <input id="socialUsernameSignup" class="wide" type="text" placeholder="Придумай никнейм (3–20 символов)" maxlength="20" autocomplete="username" style="display:none">
     <input id="socialEmail" type="email" placeholder="Email">
     <input id="socialPassword" type="password" placeholder="Пароль (не менее 6 символов)">
-    <button class="primary" onclick="socialSignIn()">Войти</button>
-    <button onclick="socialSignUp()">Регистрация</button>
+    <button class="primary wide" onclick="socialAuthSubmit()">Войти</button>
    </div>
+   <p class="social-small" style="text-align:center;margin-top:12px"><a href="#" id="socialAuthModeLink" onclick="socialToggleAuthMode(event)">Впервые здесь? Создать аккаунт</a></p>
    <div id="socialAuthStatus" class="social-status"></div>
   </section>
   <section class="social-panel" id="socialUserPanel" style="display:none">
    <div class="social-top"><strong id="socialWelcome">Мой профиль</strong><button onclick="socialSignOut()">Выйти</button></div>
    <div class="social-grid">
-    <input id="socialUsername" placeholder="Имя пользователя">
+    <input id="socialUsername" placeholder="Твой никнейм" readonly title="Никнейм закреплён при регистрации">
     <input id="socialDisplayName" placeholder="Отображаемое имя">
     <input id="socialAvatar" class="wide" placeholder="Ссылка на аватар (необязательно)">
-    <input id="socialDonatikUsername" class="wide" placeholder="Никнейм Donatik (для Premium)">
     <textarea id="socialBio" class="wide" placeholder="О себе"></textarea>
     <button class="primary wide" onclick="socialSaveProfile()">Сохранить профиль</button>
    </div>
@@ -1330,6 +1329,26 @@ function socialUpdatePanels(){
  socialSetTab(socialCurrentTab);
 }
 
+let socialAuthMode="login";
+
+function socialToggleAuthMode(event){
+ if(event)event.preventDefault();
+ socialAuthMode=socialAuthMode==="login"?"signup":"login";
+ const nickname=document.getElementById("socialUsernameSignup");
+ const link=document.getElementById("socialAuthModeLink");
+ const heading=document.querySelector("#socialAuthPanel h2");
+ nickname.style.display=socialAuthMode==="signup"?"block":"none";
+ nickname.required=socialAuthMode==="signup";
+ if(heading)heading.textContent=socialAuthMode==="signup"?"Создать аккаунт":"Войти";
+ if(link)link.textContent=socialAuthMode==="signup"?"Уже есть аккаунт? Войти":"Впервые здесь? Создать аккаунт";
+ socialStatus("socialAuthStatus",socialAuthMode==="signup"?"Придумай никнейм — он будет использоваться и для Premium.":"");
+}
+
+async function socialAuthSubmit(){
+ if(socialAuthMode==="signup")return socialSignUp();
+ return socialSignIn();
+}
+
 async function socialSignUp(){
  if(!sb)return;
  const username=document.getElementById("socialUsernameSignup").value.trim();
@@ -1341,6 +1360,16 @@ async function socialSignUp(){
  }
  if(!email||password.length<6){
   socialStatus("socialAuthStatus","Введи email и пароль минимум из 6 символов.");
+  return;
+ }
+ socialStatus("socialAuthStatus","Проверяю никнейм...");
+ const {data:existing,error:checkError}=await sb.from("profiles").select("user_id").ilike("username",username).limit(1);
+ if(checkError){
+  socialStatus("socialAuthStatus","Не удалось проверить никнейм: "+checkError.message);
+  return;
+ }
+ if(existing&&existing.length){
+  socialStatus("socialAuthStatus","Этот никнейм уже занят. Придумай другой.");
   return;
  }
  socialStatus("socialAuthStatus","Создаю аккаунт...");
@@ -1361,7 +1390,7 @@ async function socialSignUp(){
   await socialLoadFeed();
   socialStatus("socialAuthStatus","Аккаунт создан!");
  }else{
-  socialStatus("socialAuthStatus","Почти готово! Проверь почту и подтверди регистрацию, затем войди.");
+  socialStatus("socialAuthStatus","Почти готово! Подтверди email, затем войди.");
  }
 }
 
@@ -1399,7 +1428,7 @@ async function socialEnsureProfile(){
  }
  if(!data){
   const username=(socialUser.user_metadata?.username||(socialUser.email||"user").split("@")[0].replace(/[^a-zA-Z0-9_]/g,"").slice(0,20)||"user").trim();
-  const ins=await sb.from("profiles").insert({user_id:socialUser.id,username,display_name:username});
+  const ins=await sb.from("profiles").insert({user_id:socialUser.id,username,display_name:username,donatik_username:username});
   if(ins.error)socialStatus("socialProfileStatus","Не удалось создать профиль: "+ins.error.message);
  }
 }
@@ -1407,7 +1436,7 @@ async function socialEnsureProfile(){
 async function socialLoadProfile(){
  if(!socialUser)return;
  await socialEnsureProfile();
- const {data,error}=await sb.from("profiles").select("username,display_name,avatar_url,bio,donatik_username").eq("user_id",socialUser.id).maybeSingle();
+ const {data,error}=await sb.from("profiles").select("username,display_name,avatar_url,bio").eq("user_id",socialUser.id).maybeSingle();
  if(error){
   socialStatus("socialProfileStatus","Ошибка загрузки профиля: "+error.message);
   return;
@@ -1418,7 +1447,6 @@ async function socialLoadProfile(){
   document.getElementById("socialUsername").value=data.username||"";
   document.getElementById("socialDisplayName").value=data.display_name||"";
   document.getElementById("socialAvatar").value=data.avatar_url||"";
-  document.getElementById("socialDonatikUsername").value=data.donatik_username||"";
   document.getElementById("socialBio").value=data.bio||"";
  }
 }
@@ -1435,7 +1463,6 @@ async function socialSaveProfile(){
   username,
   display_name:document.getElementById("socialDisplayName").value.trim()||username,
   avatar_url:document.getElementById("socialAvatar").value.trim()||null,
-  donatik_username:document.getElementById("socialDonatikUsername").value.trim()||null,
   bio:document.getElementById("socialBio").value.trim()
  };
  const {error}=await sb.from("profiles").upsert(row,{onConflict:"user_id"});
