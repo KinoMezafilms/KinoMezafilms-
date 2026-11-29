@@ -1264,19 +1264,34 @@ async function refreshPremiumButtons(){
  const buttons=[document.getElementById("premiumNavButton"),document.getElementById("premiumHeroButton")].filter(Boolean);
  if(!buttons.length)return;
  let active=false;
+ let nickname="";
  if(sb){
   const {data:sessionData}=await sb.auth.getSession();
   const user=sessionData?.session?.user;
   if(user){
-   const {data:access,error}=await sb.from("premium_access").select("status,ends_at").eq("user_id",user.id).maybeSingle();
-   active=!error&&!!access&&String(access.status||"").toUpperCase()==="ACTIVE"&&(!access.ends_at||new Date(access.ends_at).getTime()>Date.now());
+   const {data:profile}=await sb.from("profiles").select("username,donatik_username").eq("user_id",user.id).maybeSingle();
+   nickname=String(profile?.donatik_username||profile?.username||user.user_metadata?.username||"").trim();
+   // Ask the server to verify the current Donatik subscription using its private API token.
+   const {data:verified,error:verifyError}=await sb.functions.invoke("check-premium",{body:{}});
+   if(!verifyError&&verified?.success===true){
+    active=verified.active===true;
+   }else{
+    // Keep the last verified database state if Donatik is temporarily unavailable.
+    const {data:access,error}=await sb.from("premium_access").select("status,ends_at").eq("user_id",user.id).maybeSingle();
+    active=!error&&!!access&&String(access.status||"").toUpperCase()==="ACTIVE"&&(!access.ends_at||new Date(access.ends_at).getTime()>Date.now());
+   }
   }
  }
+ const paymentUrl=()=>{
+  const params=new URLSearchParams();
+  if(nickname)params.set("name",nickname);
+  return "https://mezalebyy.donatik.ua/subs"+(params.toString()?"?"+params.toString():"");
+ };
  buttons.forEach(button=>{
   button.classList.toggle("premium-active",active);
   button.disabled=active;
   button.textContent=active?"✓ ПРЕМИУМ АКТИВЕН":"⭐ Premium · $0.11/мес.";
-  button.onclick=active?null:()=>window.open("https://mezalebyy.donatik.ua/subs","_blank","noopener");
+  button.onclick=active?null:()=>window.open(paymentUrl(),"_blank","noopener");
   button.setAttribute("aria-label",active?"Premium активен":"Оформить Premium");
  });
 }
