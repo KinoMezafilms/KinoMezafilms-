@@ -671,14 +671,21 @@ const wmShopProducts=[
 let wmShopCategory="Все";let wmShopCart=JSON.parse(localStorage.getItem("wmshop_cart")||"[]");if(!Array.isArray(wmShopCart))wmShopCart=[];
 function wmShopOpen(){document.getElementById("wmShopOverlay").classList.add("open");document.body.style.overflow="hidden";wmShopRender()}
 function wmShopClose(){document.getElementById("wmShopOverlay").classList.remove("open");document.body.style.overflow=""}
-function wmShopRender(){const cats=["Все","Одежда","Игрушки","Аксессуары","Гаджеты"];document.getElementById("wmShopCategories").innerHTML=cats.map(c=>'<button class="'+(wmShopCategory===c?'active':'')+'" onclick="wmShopSetCategory('+JSON.stringify(c)+')">'+c+'</button>').join("");const q=(document.getElementById("wmShopSearch")?.value||"").toLowerCase();const list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||p.category===wmShopCategory)&&(p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)));document.getElementById("wmShopProducts").innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+p.emoji+'</div><div class="wmshop-info"><div class="wmshop-name">'+p.name+'</div><div class="wmshop-note">'+p.category+' · демо-товар</div><div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" onclick="wmShopAdd('+JSON.stringify(p.id)+')">＋ В корзину</button></div></article>').join(""):'<div class="wmshop-empty" style="grid-column:1/-1">Ничего не найдено.</div>';wmShopUpdateCart()}
+function wmShopRender(){const cats=["Все","Одежда","Игрушки","Аксессуары","Гаджеты"];document.getElementById("wmShopCategories").innerHTML=cats.map(c=>'<button class="'+(wmShopCategory===c?'active':'')+'" onclick="wmShopSetCategory('+JSON.stringify(c)+')">'+c+'</button>').join("");const q=(document.getElementById("wmShopSearch")?.value||"").toLowerCase();const list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||p.category===wmShopCategory)&&(p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)));document.getElementById("wmShopProducts").innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+p.emoji+'</div><div class="wmshop-info"><div class="wmshop-name">'+p.name+'</div><div class="wmshop-note">'+p.category+' · демо-товар</div><div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" type="button" data-wmshop-add="'+p.id+'">＋ В корзину</button></div></article>').join(""):'<div class="wmshop-empty" style="grid-column:1/-1">Ничего не найдено.</div>';wmShopUpdateCart()}
 function wmShopSetCategory(c){wmShopCategory=c;wmShopRender()}
 function wmShopAdd(id){const p=wmShopProducts.find(x=>x.id===id);if(!p)return;const old=wmShopCart.find(x=>x.id===id);if(old)old.qty++;else wmShopCart.push({...p,qty:1});wmShopSave();wmShopUpdateCart()}
 function wmShopChange(id,d){const p=wmShopCart.find(x=>x.id===id);if(!p)return;p.qty+=d;wmShopCart=wmShopCart.filter(x=>x.qty>0);wmShopSave();wmShopUpdateCart()}
-function wmShopSave(){localStorage.setItem("wmshop_cart",JSON.stringify(wmShopCart))}
+function wmShopSave(){try{localStorage.setItem("wmshop_cart",JSON.stringify(wmShopCart))}catch(e){console.warn("WowMezaSHOP: cart storage unavailable",e)}}
 function wmShopUpdateCart(){const n=wmShopCart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("wmShopCartCount");if(badge)badge.textContent=n;const out=document.getElementById("wmShopCartItems");if(!out)return;out.innerHTML=wmShopCart.length?wmShopCart.map(p=>'<div class="wmshop-cart-row"><span>'+p.emoji+' '+p.name+' · '+p.price+' грн</span><span><button onclick="wmShopChange('+JSON.stringify(p.id)+',-1)">−</button> '+p.qty+' <button onclick="wmShopChange('+JSON.stringify(p.id)+',1)">＋</button></span></div>').join("")+'<h3>Итого: '+wmShopCart.reduce((s,p)=>s+p.price*p.qty,0)+' грн</h3>':'<div class="wmshop-empty">Корзина пока пуста.</div>'}
 function wmShopShowCart(){document.getElementById("wmShopCart").style.display="block";wmShopUpdateCart();document.getElementById("wmShopCart").scrollIntoView({behavior:"smooth"})}
 function wmShopHideCart(){document.getElementById("wmShopCart").style.display="none"}
+// Handle product clicks through one delegated listener.
+document.getElementById("wmShopProducts")?.addEventListener("click",function(event){
+ const button=event.target.closest("[data-wmshop-add]");
+ if(!button)return;
+ event.preventDefault();
+ wmShopAdd(button.dataset.wmshopAdd);
+});
 // Explicitly expose the shop opener and bind the navigation button directly.
 window.wmShopOpen = wmShopOpen;
 document.querySelector(".wmshop-nav")?.addEventListener("click", function(event){
