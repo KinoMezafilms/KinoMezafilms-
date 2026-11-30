@@ -679,6 +679,12 @@ function wmShopSave(){localStorage.setItem("wmshop_cart",JSON.stringify(wmShopCa
 function wmShopUpdateCart(){const n=wmShopCart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("wmShopCartCount");if(badge)badge.textContent=n;const out=document.getElementById("wmShopCartItems");if(!out)return;out.innerHTML=wmShopCart.length?wmShopCart.map(p=>'<div class="wmshop-cart-row"><span>'+p.emoji+' '+p.name+' · '+p.price+' грн</span><span><button onclick="wmShopChange('+JSON.stringify(p.id)+',-1)">−</button> '+p.qty+' <button onclick="wmShopChange('+JSON.stringify(p.id)+',1)">＋</button></span></div>').join("")+'<h3>Итого: '+wmShopCart.reduce((s,p)=>s+p.price*p.qty,0)+' грн</h3>':'<div class="wmshop-empty">Корзина пока пуста.</div>'}
 function wmShopShowCart(){document.getElementById("wmShopCart").style.display="block";wmShopUpdateCart();document.getElementById("wmShopCart").scrollIntoView({behavior:"smooth"})}
 function wmShopHideCart(){document.getElementById("wmShopCart").style.display="none"}
+// Explicitly expose the shop opener and bind the navigation button directly.
+window.wmShopOpen = wmShopOpen;
+document.querySelector(".wmshop-nav")?.addEventListener("click", function(event){
+ event.preventDefault();
+ wmShopOpen();
+});
 
 </script>
 <script>
