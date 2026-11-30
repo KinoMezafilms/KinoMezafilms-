@@ -480,6 +480,13 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 .wmshop-info{padding:13px}.wmshop-name{font-weight:800;line-height:1.35}.wmshop-price{font-size:20px;font-weight:900;margin:10px 0;background:linear-gradient(90deg,#ffd36a,#ff8ec9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .wmshop-add{width:100%;border:0!important;border-radius:999px!important;background:linear-gradient(100deg,#ff2e88,#873cff 55%,#277dff)!important;font-weight:800;box-shadow:0 5px 18px #873cff66}
 .wmshop-cart{margin:24px 0;padding:18px;border:1px solid #ffffff30;border-radius:18px;background:#ffffff0d}.wmshop-cart-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff20}.wmshop-note{font-size:12px;color:#c1bad7;line-height:1.5}.wmshop-empty{padding:30px;text-align:center;color:#d0c8e4;border:1px dashed #ffffff40;border-radius:16px}
+ .wmshop-qty-controls{display:flex;align-items:center;gap:7px;flex-shrink:0}
+ .wmshop-qty-controls button{min-width:34px;min-height:34px;padding:5px 9px;border-radius:10px;background:#ffffff18;border:1px solid #ffffff35}
+ .wmshop-qty-controls .wmshop-remove{background:#ff315533;border-color:#ff6688;color:#fff}
+ .wmshop-clear{margin-top:12px;background:#ff315533;border:1px solid #ff6688;border-radius:999px;padding:10px 16px}
+ .wmshop-cart-row small{color:#c1bad7}
+ @media(max-width:520px){.wmshop-cart{padding:12px}.wmshop-cart-row{align-items:flex-start;flex-direction:column}.wmshop-qty-controls{width:100%;justify-content:flex-end}}
+
 @media(max-width:900px){.wmshop-products{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.wmshop-overlay{padding:10px}.wmshop-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wmshop-art{height:125px;font-size:58px}.wmshop-tools{grid-template-columns:1fr}.wmshop-hero{border-radius:19px;padding:25px 20px}.wmshop-hero:after{right:-12%;top:70%;font-size:110px}}
 @media(prefers-reduced-motion:reduce){.wmshop-nav{animation:none}.wmshop-card{transition:none}}
 
@@ -570,11 +577,11 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 
 
 <section id="wmShopOverlay" class="wmshop-overlay" aria-label="WowMezaSHOP"><div class="wmshop-wrap">
-<div class="wmshop-top"><div><div class="wmshop-brand">✦ WOWMEZASHOP</div><div class="wmshop-note">Яркие находки для яркой жизни</div></div><div><button onclick="wmShopShowCart()">🛒 Корзина <span id="wmShopCartCount">0</span></button> <button onclick="wmShopClose()">✕ Закрыть</button></div></div>
+<div class="wmshop-top"><div><div class="wmshop-brand">✦ WOWMEZASHOP</div><div class="wmshop-note">Яркие находки для яркой жизни</div></div><div><button type="button" onclick="wmShopShowCart()">🛒 Корзина <span id="wmShopCartCount">0</span></button> <button type="button" onclick="wmShopClose()">✕ Закрыть</button></div></div>
 <div class="wmshop-hero"><div class="wmshop-kicker">WOWMEZASHOP · YOUR STYLE · YOUR WOW</div><h1>Открой свой WOW!</h1><p>Одежда, игрушки, аксессуары и гаджеты — интересные вещи в одном ярком магазине.</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button></div>
-<div class="wmshop-tools"><input id="wmShopSearch" placeholder="🔎 Найти товар..." oninput="wmShopRender()"><button onclick="wmShopShowCart()">🛒 Открыть корзину</button></div>
+<div class="wmshop-tools"><input id="wmShopSearch" placeholder="🔎 Найти товар..."><button type="button" onclick="wmShopShowCart()">🛒 Открыть корзину</button></div>
 <div id="wmShopCategories" class="wmshop-categories"></div><div id="wmShopProducts" class="wmshop-products"></div>
-<section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Демонстрационная корзина. Онлайн-оплата и оформление заказов пока не подключены.</div></section>
+<section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button type="button" onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Демонстрационная корзина. Онлайн-оплата и оформление заказов пока не подключены.</div></section>
 <p class="wmshop-note">Демонстрационная версия: товары и цены примерные, перед запуском продаж заменим их реальным каталогом.</p>
 </div></section>
 <section id="socialOverlay" class="social-overlay" aria-label="Клипы KinoMezafilms">
