@@ -578,11 +578,11 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 
 <section id="wmShopOverlay" class="wmshop-overlay" aria-label="WowMezaSHOP"><div class="wmshop-wrap">
 <div class="wmshop-top"><div><div class="wmshop-brand">✦ WOWMEZASHOP</div><div class="wmshop-note">Яркие находки для яркой жизни</div></div><div><button type="button" onclick="wmShopShowCart()">🛒 Корзина <span id="wmShopCartCount">0</span></button> <button type="button" onclick="wmShopClose()">✕ Закрыть</button></div></div>
-<div class="wmshop-hero"><div class="wmshop-kicker">WOWMEZASHOP · YOUR STYLE · YOUR WOW</div><h1>Открой свой WOW!</h1><p>Одежда, игрушки, аксессуары и гаджеты — интересные вещи в одном ярком магазине.</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button></div>
+<div class="wmshop-hero"><div class="wmshop-kicker">WOW ART · HANDMADE · UNIQUE</div><h1>Открой свой WOW!</h1><p>Готовая алмазная мозаика и картины, которые ты создаёшь своими руками. Каждая работа — со своей историей.</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button></div>
 <div class="wmshop-tools"><input id="wmShopSearch" placeholder="🔎 Найти товар..."><button type="button" onclick="wmShopShowCart()">🛒 Открыть корзину</button></div>
 <div id="wmShopCategories" class="wmshop-categories"></div><div id="wmShopProducts" class="wmshop-products"></div>
-<section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button type="button" onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Демонстрационная корзина. Онлайн-оплата и оформление заказов пока не подключены.</div></section>
-<p class="wmshop-note">Демонстрационная версия: товары и цены примерные, перед запуском продаж заменим их реальным каталогом.</p>
+<section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button type="button" onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Корзина готова. Оформление заказов и оплата будут подключены отдельным этапом.</div></section>
+<p class="wmshop-note">Авторские работы ручной работы. Каталог будем пополнять настоящими фотографиями и ценами.</p>
 </div></section>
 <section id="socialOverlay" class="social-overlay" aria-label="Клипы KinoMezafilms">
  <div class="social-wrap">
@@ -670,16 +670,8 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* WowMezaSHOP: isolated, defensive demo cart module */
-const wmShopProducts = [
- {id:"wm1",name:"Стильная футболка",category:"Одежда",price:399,emoji:"👕"},
- {id:"wm2",name:"Уютное худи",category:"Одежда",price:899,emoji:"🧥"},
- {id:"wm3",name:"Мягкая игрушка",category:"Игрушки",price:299,emoji:"🧸"},
- {id:"wm4",name:"Конструктор",category:"Игрушки",price:549,emoji:"🧩"},
- {id:"wm5",name:"Стильная сумка",category:"Аксессуары",price:499,emoji:"👜"},
- {id:"wm6",name:"Наручные часы",category:"Аксессуары",price:699,emoji:"⌚"},
- {id:"wm7",name:"Беспроводные наушники",category:"Гаджеты",price:799,emoji:"🎧"},
- {id:"wm8",name:"Портативная колонка",category:"Гаджеты",price:649,emoji:"🔊"}
-];
+// Реальные товары добавим после получения фотографий и цен от владельца магазина.
+const wmShopProducts = [];
 let wmShopCategory = "Все";
 function wmShopLoadCart(){
  try {
@@ -712,14 +704,14 @@ function wmShopClose(){
  document.body.style.overflow="";
 }
 function wmShopRender(){
- const categories=["Все","Одежда","Игрушки","Аксессуары","Гаджеты"];
+ const categories=["Все","Алмазная мозаика","Картины на холсте"];
  const categoryBox=document.getElementById("wmShopCategories");
  const productsBox=document.getElementById("wmShopProducts");
  if(!categoryBox || !productsBox)return;
  categoryBox.innerHTML=categories.map(c=>'<button type="button" class="'+(wmShopCategory===c?'active':'')+'" data-wmshop-category="'+c+'">'+c+'</button>').join("");
  const search=(document.getElementById("wmShopSearch")?.value||"").trim().toLocaleLowerCase();
  const list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||p.category===wmShopCategory)&&(p.name.toLocaleLowerCase().includes(search)||p.category.toLocaleLowerCase().includes(search)));
- productsBox.innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+p.emoji+'</div><div class="wmshop-info"><div class="wmshop-name">'+p.name+'</div><div class="wmshop-note">'+p.category+' · демо-товар</div><div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" type="button" data-wmshop-add="'+p.id+'">＋ В корзину</button></div></article>').join(""):'<div class="wmshop-empty" style="grid-column:1/-1">Ничего не найдено.</div>';
+ productsBox.innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+(p.image?'<img src="'+p.image+'" alt="'+p.name+'" style="width:100%;height:100%;object-fit:cover">':p.emoji)+'</div><div class="wmshop-info"><div class="wmshop-name">'+p.name+'</div><div class="wmshop-note">'+p.category+'</div><div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" type="button" data-wmshop-add="'+p.id+'">＋ В корзину</button></div></article>').join(""):'<div class="wmshop-empty" style="grid-column:1/-1">Пока здесь пусто — скоро добавим твои готовые картины. Пришли фотографии и цены, и мы выставим каждую работу на продажу!</div>'
  wmShopUpdateCart();
 }
 function wmShopSetCategory(category){wmShopCategory=category;wmShopRender()}
