@@ -462,6 +462,27 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 @media(max-width:700px){
  body{background-attachment:scroll!important;background-position:center center!important}
 }
+
+/* WowMezaSHOP — bright isolated storefront */
+.wmshop-nav{background:linear-gradient(110deg,#ff278b,#8b35ff 55%,#168bff)!important;border:1px solid #ffffff88!important;color:#fff!important;font-weight:900!important;letter-spacing:.4px;box-shadow:0 0 16px #ff278b88,0 0 32px #873cff99!important;animation:wmShopGlow 2.3s ease-in-out infinite}
+@keyframes wmShopGlow{50%{filter:brightness(1.3);box-shadow:0 0 24px #ff278bbb,0 0 44px #873cffbb!important}}
+.wmshop-overlay{display:none;position:fixed;inset:0;z-index:60;overflow-y:auto;padding:16px;background:radial-gradient(ellipse at 10% 5%,#ff278b44,transparent 34%),radial-gradient(ellipse at 92% 18%,#247bff44,transparent 35%),linear-gradient(145deg,#090817,#11152d 55%,#1b0c2b)}
+.wmshop-overlay.open{display:block}.wmshop-wrap{max-width:1250px;margin:auto}
+.wmshop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 16px}
+.wmshop-brand{font-size:clamp(24px,4vw,34px);font-weight:1000;letter-spacing:-1px;background:linear-gradient(90deg,#ff4da6,#b66bff,#51c7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wmshop-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff30;border-radius:26px;padding:clamp(26px,5vw,60px);margin:8px 0 24px;background:radial-gradient(circle at 80% 20%,#ffb52e99,transparent 23%),radial-gradient(circle at 78% 78%,#ff278c99,transparent 30%),radial-gradient(circle at 95% 48%,#3d7bff99,transparent 35%),linear-gradient(120deg,#291044,#171b46 60%,#17102b);box-shadow:0 20px 70px #0009}
+.wmshop-hero:after{content:"WOW!";position:absolute;z-index:-1;right:4%;top:50%;transform:translateY(-50%) rotate(-9deg);font-size:clamp(80px,17vw,190px);font-weight:1000;color:#ffffff12}
+.wmshop-kicker{font-size:12px;letter-spacing:4px;font-weight:900;color:#ffd1f0}.wmshop-hero h1{font-size:clamp(40px,7vw,78px);line-height:.98;letter-spacing:-3px;margin:12px 0;background:linear-gradient(90deg,#fff,#ffb4e1 48%,#a8d9ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wmshop-hero p{max-width:560px;color:#eee2ff;line-height:1.6}.wmshop-categories{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.wmshop-categories button{border-radius:999px;background:#ffffff10;border-color:#ffffff30}.wmshop-categories button.active{background:linear-gradient(100deg,#ff2e88,#853cff,#277dff);border-color:transparent;box-shadow:0 0 18px #a23cff77}
+.wmshop-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin:18px 0}.wmshop-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}
+.wmshop-card{min-width:0;overflow:hidden;border:1px solid #ffffff24;border-radius:18px;background:linear-gradient(155deg,#211a3cee,#10172dee);box-shadow:0 12px 34px #0006;transition:transform .2s,border-color .2s}.wmshop-card:hover{transform:translateY(-5px);border-color:#ff68c8}
+.wmshop-art{height:170px;display:grid;place-items:center;font-size:76px;background:radial-gradient(circle at 50% 30%,#ffffff30,transparent 38%),linear-gradient(135deg,#ff398c66,#743cff99,#168bff77)}
+.wmshop-info{padding:13px}.wmshop-name{font-weight:800;line-height:1.35}.wmshop-price{font-size:20px;font-weight:900;margin:10px 0;background:linear-gradient(90deg,#ffd36a,#ff8ec9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wmshop-add{width:100%;border:0!important;border-radius:999px!important;background:linear-gradient(100deg,#ff2e88,#873cff 55%,#277dff)!important;font-weight:800;box-shadow:0 5px 18px #873cff66}
+.wmshop-cart{margin:24px 0;padding:18px;border:1px solid #ffffff30;border-radius:18px;background:#ffffff0d}.wmshop-cart-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff20}.wmshop-note{font-size:12px;color:#c1bad7;line-height:1.5}.wmshop-empty{padding:30px;text-align:center;color:#d0c8e4;border:1px dashed #ffffff40;border-radius:16px}
+@media(max-width:900px){.wmshop-products{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.wmshop-overlay{padding:10px}.wmshop-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wmshop-art{height:125px;font-size:58px}.wmshop-tools{grid-template-columns:1fr}.wmshop-hero{border-radius:19px;padding:25px 20px}.wmshop-hero:after{right:-12%;top:70%;font-size:110px}}
+@media(prefers-reduced-motion:reduce){.wmshop-nav{animation:none}.wmshop-card{transition:none}}
+
 </style>
 </head>
 <body>
@@ -470,6 +491,7 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
  <div class="logo">KinoMezafilms</div>
  <div>
   <button onclick="showCatalog()">Каталог</button>
+  <button class="wmshop-nav" onclick="wmShopOpen()">✦ WOWMEZASHOP</button>
   <button onclick="showFavorites()">♥ Избранное</button>
   <button onclick="showLater()">Посмотреть позже</button>
   <button onclick="openSocial('recommendations')">✨ Рекомендации</button>
@@ -546,6 +568,15 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 </main>
 <footer>KinoMezafilms © 2026</footer>
 
+
+<section id="wmShopOverlay" class="wmshop-overlay" aria-label="WowMezaSHOP"><div class="wmshop-wrap">
+<div class="wmshop-top"><div><div class="wmshop-brand">✦ WOWMEZASHOP</div><div class="wmshop-note">Яркие находки для яркой жизни</div></div><div><button onclick="wmShopShowCart()">🛒 Корзина <span id="wmShopCartCount">0</span></button> <button onclick="wmShopClose()">✕ Закрыть</button></div></div>
+<div class="wmshop-hero"><div class="wmshop-kicker">WOWMEZASHOP · YOUR STYLE · YOUR WOW</div><h1>Открой свой WOW!</h1><p>Одежда, игрушки, аксессуары и гаджеты — интересные вещи в одном ярком магазине.</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button></div>
+<div class="wmshop-tools"><input id="wmShopSearch" placeholder="🔎 Найти товар..." oninput="wmShopRender()"><button onclick="wmShopShowCart()">🛒 Открыть корзину</button></div>
+<div id="wmShopCategories" class="wmshop-categories"></div><div id="wmShopProducts" class="wmshop-products"></div>
+<section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Демонстрационная корзина. Онлайн-оплата и оформление заказов пока не подключены.</div></section>
+<p class="wmshop-note">Демонстрационная версия: товары и цены примерные, перед запуском продаж заменим их реальным каталогом.</p>
+</div></section>
 <section id="socialOverlay" class="social-overlay" aria-label="Клипы KinoMezafilms">
  <div class="social-wrap">
   <div class="social-top">
@@ -629,7 +660,26 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
   <div id="details"></div>
  </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+/* WowMezaSHOP demo module; separate from KinoMezafilms and Supabase code */
+const wmShopProducts=[
+{id:"wm1",name:"Стильная футболка",category:"Одежда",price:399,emoji:"👕"},{id:"wm2",name:"Уютное худи",category:"Одежда",price:899,emoji:"🧥"},
+{id:"wm3",name:"Мягкая игрушка",category:"Игрушки",price:299,emoji:"🧸"},{id:"wm4",name:"Конструктор",category:"Игрушки",price:549,emoji:"🧩"},
+{id:"wm5",name:"Стильная сумка",category:"Аксессуары",price:499,emoji:"👜"},{id:"wm6",name:"Наручные часы",category:"Аксессуары",price:699,emoji:"⌚"},
+{id:"wm7",name:"Беспроводные наушники",category:"Гаджеты",price:799,emoji:"🎧"},{id:"wm8",name:"Портативная колонка",category:"Гаджеты",price:649,emoji:"🔊"}];
+let wmShopCategory="Все";let wmShopCart=JSON.parse(localStorage.getItem("wmshop_cart")||"[]");if(!Array.isArray(wmShopCart))wmShopCart=[];
+function wmShopOpen(){document.getElementById("wmShopOverlay").classList.add("open");document.body.style.overflow="hidden";wmShopRender()}
+function wmShopClose(){document.getElementById("wmShopOverlay").classList.remove("open");document.body.style.overflow=""}
+function wmShopRender(){const cats=["Все","Одежда","Игрушки","Аксессуары","Гаджеты"];document.getElementById("wmShopCategories").innerHTML=cats.map(c=>'<button class="'+(wmShopCategory===c?'active':'')+'" onclick="wmShopSetCategory('+JSON.stringify(c)+')">'+c+'</button>').join("");const q=(document.getElementById("wmShopSearch")?.value||"").toLowerCase();const list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||p.category===wmShopCategory)&&(p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q)));document.getElementById("wmShopProducts").innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+p.emoji+'</div><div class="wmshop-info"><div class="wmshop-name">'+p.name+'</div><div class="wmshop-note">'+p.category+' · демо-товар</div><div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" onclick="wmShopAdd('+JSON.stringify(p.id)+')">＋ В корзину</button></div></article>').join(""):'<div class="wmshop-empty" style="grid-column:1/-1">Ничего не найдено.</div>';wmShopUpdateCart()}
+function wmShopSetCategory(c){wmShopCategory=c;wmShopRender()}
+function wmShopAdd(id){const p=wmShopProducts.find(x=>x.id===id);if(!p)return;const old=wmShopCart.find(x=>x.id===id);if(old)old.qty++;else wmShopCart.push({...p,qty:1});wmShopSave();wmShopUpdateCart()}
+function wmShopChange(id,d){const p=wmShopCart.find(x=>x.id===id);if(!p)return;p.qty+=d;wmShopCart=wmShopCart.filter(x=>x.qty>0);wmShopSave();wmShopUpdateCart()}
+function wmShopSave(){localStorage.setItem("wmshop_cart",JSON.stringify(wmShopCart))}
+function wmShopUpdateCart(){const n=wmShopCart.reduce((s,p)=>s+p.qty,0);const badge=document.getElementById("wmShopCartCount");if(badge)badge.textContent=n;const out=document.getElementById("wmShopCartItems");if(!out)return;out.innerHTML=wmShopCart.length?wmShopCart.map(p=>'<div class="wmshop-cart-row"><span>'+p.emoji+' '+p.name+' · '+p.price+' грн</span><span><button onclick="wmShopChange('+JSON.stringify(p.id)+',-1)">−</button> '+p.qty+' <button onclick="wmShopChange('+JSON.stringify(p.id)+',1)">＋</button></span></div>').join("")+'<h3>Итого: '+wmShopCart.reduce((s,p)=>s+p.price*p.qty,0)+' грн</h3>':'<div class="wmshop-empty">Корзина пока пуста.</div>'}
+function wmShopShowCart(){document.getElementById("wmShopCart").style.display="block";wmShopUpdateCart();document.getElementById("wmShopCart").scrollIntoView({behavior:"smooth"})}
+function wmShopHideCart(){document.getElementById("wmShopCart").style.display="none"}
+
+</script>
 <script>
 "use strict";
 
