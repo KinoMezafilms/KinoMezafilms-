@@ -910,6 +910,152 @@ async function wmShopAdminDelete(id){
  wmShopProductsLoaded=false;
  await wmShopLoadProducts();
 }
+
+/* WowMezaSHOP — личный чат покупателя с продавцом */
+let wmShopChatPending=false;
+let wmShopChatAdmin=false;
+let wmShopChatCustomerId=null;
+let wmShopChatChannel=null;
+let wmShopAdminChatCustomerId=null;
+
+function wmShopChatStatus(message){
+ const el=document.getElementById("wmShopChatStatus");
+ if(el)el.textContent=message||"";
+}
+function wmShopChatFormat(rows,currentUserId){
+ const box=document.getElementById("wmShopChatMessages");
+ if(!box)return;
+ if(!rows?.length){box.innerHTML='<div class="wmchat-empty">Пока нет сообщений.<br>Напиши нам — будем рады помочь! 💜</div>';return}
+ box.innerHTML=rows.map(m=>'<div class="wmchat-bubble '+(m.sender_id===currentUserId?'mine':'')+'">'+wmShopEsc(m.message)+'<div class="wmchat-time">'+new Date(m.created_at).toLocaleString("ru-RU")+'</div></div>').join("");
+ box.scrollTop=box.scrollHeight;
+}
+async function wmShopOpenChat(){
+ if(!sb){alert("Чат временно недоступен. Попробуй обновить страницу.");return}
+ const {data}=await sb.auth.getSession();
+ if(!data?.session?.user){
+  wmShopChatPending=true;
+  openSocial("auth");
+  socialStatus("socialAuthStatus","Чтобы написать продавцу и сохранить переписку, войди или создай бесплатный аккаунт.");
+  return;
+ }
+ await wmShopShowChatPage();
+}
+async function wmShopShowChatPage(){
+ const overlay=document.getElementById("wmShopOverlay");
+ const wrap=overlay?.querySelector(".wmshop-wrap");
+ const page=document.getElementById("wmShopChatPage");
+ if(!wrap||!page||!sb)return;
+ const {data}=await sb.auth.getSession();
+ const user=data?.session?.user;
+ if(!user){wmShopChatPending=true;openSocial("auth");return}
+ const {data:admin}=await sb.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ wmShopChatAdmin=!!admin;
+ if(wmShopChatAdmin){
+  wmShopChatStatus("Ты вошёл как продавец. Новые диалоги и ответы доступны в админ-панели сайта.");
+  document.getElementById("wmShopChatMessages").innerHTML='<div class="wmchat-empty">Открой админ-панель KinoMezafilms → Управление WowMezaSHOP → Сообщения покупателей.</div>';
+  document.getElementById("wmShopChatInput").disabled=true;
+  document.querySelector("#wmShopChatPage .wmchat-compose button").disabled=true;
+ }else{
+  document.getElementById("wmShopChatInput").disabled=false;
+  document.querySelector("#wmShopChatPage .wmchat-compose button").disabled=false;
+  wmShopChatCustomerId=user.id;
+  wmShopChatStatus("");
+  await wmShopChatLoadCustomer();
+  wmShopChatSubscribe(user.id,false);
+ }
+ wrap.classList.add("chat-open");
+ page.classList.add("open");
+}
+function wmShopCloseChat(){
+ const wrap=document.querySelector("#wmShopOverlay .wmshop-wrap");
+ const page=document.getElementById("wmShopChatPage");
+ wrap?.classList.remove("chat-open");
+ page?.classList.remove("open");
+ if(wmShopChatChannel&&sb){sb.removeChannel(wmShopChatChannel);wmShopChatChannel=null}
+}
+async function wmShopChatLoadCustomer(){
+ if(!sb||!wmShopChatCustomerId)return;
+ const box=document.getElementById("wmShopChatMessages");
+ box.innerHTML='<div class="wmchat-empty">Загружаем переписку...</div>';
+ const {data,error}=await sb.from("shop_chat_messages").select("id,customer_id,sender_id,message,created_at").eq("customer_id",wmShopChatCustomerId).order("created_at",{ascending:true}).limit(300);
+ if(error){box.innerHTML='<div class="wmchat-empty">Не удалось загрузить чат: '+wmShopEsc(error.message)+'</div>';return}
+ wmShopChatFormat(data,socialUser?.id||wmShopChatCustomerId);
+}
+async function wmShopChatSend(){
+ const input=document.getElementById("wmShopChatInput");
+ const message=input.value.trim();
+ if(!message||!sb||!wmShopChatCustomerId||wmShopChatAdmin)return;
+ const {data}=await sb.auth.getSession();
+ const user=data?.session?.user;
+ if(!user){wmShopChatStatus("Сессия завершилась. Войди снова.");return}
+ input.disabled=true;
+ const {error}=await sb.from("shop_chat_messages").insert({customer_id:user.id,sender_id:user.id,message});
+ input.disabled=false;
+ if(error){wmShopChatStatus("Не удалось отправить: "+error.message);return}
+ input.value="";
+ wmShopChatStatus("");
+ await wmShopChatLoadCustomer();
+}
+function wmShopChatSubscribe(customerId,isAdmin){
+ if(wmShopChatChannel&&sb)sb.removeChannel(wmShopChatChannel);
+ const channel=sb.channel("wowmeza-shop-chat-"+(isAdmin?"admin":customerId)+"-"+Date.now());
+ channel.on("postgres_changes",{event:"INSERT",schema:"public",table:"shop_chat_messages"},payload=>{
+  const row=payload.new;
+  if(isAdmin){
+   wmShopAdminLoadInbox();
+   if(wmShopAdminChatCustomerId===row.customer_id)wmShopAdminLoadConversation(row.customer_id);
+  }else if(row.customer_id===customerId){
+   wmShopChatLoadCustomer();
+  }
+ });
+ wmShopChatChannel=channel.subscribe();
+}
+async function wmShopAdminLoadInbox(){
+ if(!adminUser||!sb)return;
+ const box=document.getElementById("wmShopAdminInbox");
+ if(!box)return;
+ const {data,error}=await sb.from("shop_chat_messages").select("customer_id,sender_id,message,created_at").order("created_at",{ascending:false}).limit(500);
+ if(error){box.textContent="Не удалось загрузить сообщения: "+error.message;return}
+ const latest=new Map();
+ (data||[]).forEach(m=>{if(!latest.has(m.customer_id))latest.set(m.customer_id,m)});
+ if(!latest.size){box.innerHTML='<p class="muted">Пока никто не написал. Когда покупатель отправит сообщение, диалог появится здесь.</p>';return}
+ const ids=[...latest.keys()];
+ const {data:profiles}=await sb.from("profiles").select("user_id,username,display_name").in("user_id",ids);
+ const names={};(profiles||[]).forEach(p=>names[p.user_id]=p.display_name||p.username||"Покупатель");
+ box.innerHTML=[...latest.entries()].map(([id,m])=>'<div class="wmchat-inbox-row" onclick="wmShopAdminOpenConversation(\''+id+'\')"><div class="wmchat-avatar">👤</div><span><strong>'+wmShopEsc(names[id]||"Покупатель")+'</strong><br><small class="muted">'+wmShopEsc(m.message.slice(0,100))+'</small></span><small class="muted">'+new Date(m.created_at).toLocaleString("ru-RU")+'</small></div>').join("");
+}
+async function wmShopAdminOpenConversation(customerId){
+ if(!adminUser||!sb)return;
+ wmShopAdminChatCustomerId=customerId;
+ const panel=document.getElementById("wmShopAdminConversation");
+ panel.style.display="block";
+ const {data:profile}=await sb.from("profiles").select("username,display_name").eq("user_id",customerId).maybeSingle();
+ document.getElementById("wmShopAdminChatTitle").textContent="Чат с "+(profile?.display_name||profile?.username||"покупателем");
+ await wmShopAdminLoadConversation(customerId);
+ wmShopChatSubscribe(customerId,true);
+ panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+async function wmShopAdminLoadConversation(customerId){
+ if(!adminUser||!sb||!customerId)return;
+ const box=document.getElementById("wmShopAdminChatMessages");
+ const {data,error}=await sb.from("shop_chat_messages").select("id,customer_id,sender_id,message,created_at").eq("customer_id",customerId).order("created_at",{ascending:true}).limit(300);
+ if(error){box.textContent="Ошибка: "+error.message;return}
+ if(!data?.length){box.innerHTML='<div class="wmchat-empty">Сообщений пока нет.</div>';return}
+ box.innerHTML=data.map(m=>'<div class="wmchat-bubble '+(m.sender_id===adminUser.id?'mine':'')+'">'+wmShopEsc(m.message)+'<div class="wmchat-time">'+new Date(m.created_at).toLocaleString("ru-RU")+'</div></div>').join("");
+ box.scrollTop=box.scrollHeight;
+}
+async function wmShopAdminChatSend(){
+ if(!adminUser||!sb||!wmShopAdminChatCustomerId)return;
+ const input=document.getElementById("wmShopAdminChatInput");
+ const message=input.value.trim();
+ if(!message)return;
+ const {error}=await sb.from("shop_chat_messages").insert({customer_id:wmShopAdminChatCustomerId,sender_id:adminUser.id,message});
+ if(error){document.getElementById("wmShopAdminChatStatus").textContent="Не удалось отправить: "+error.message;return}
+ input.value="";
+ document.getElementById("wmShopAdminChatStatus").textContent="";
+ await wmShopAdminLoadConversation(wmShopAdminChatCustomerId);
+}
+
 window.wmShopOpen=wmShopOpen;
 window.wmShopClose=wmShopClose;
 window.wmShopShowCart=wmShopShowCart;
