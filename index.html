@@ -735,7 +735,7 @@ async function wmShopLoadProducts(){
  const box=document.getElementById("wmShopProducts");
  if(box&&!wmShopProductsLoaded)box.innerHTML='<div class="wmshop-empty">Загружаем картины...</div>';
  const {data,error}=await sb.from("shop_products")
-  .select("id,name,description,price,image_url,stock,is_active,shop_categories(name)")
+  .select("id,name,description,price,old_price,is_featured,created_at,image_url,stock,is_active,shop_categories(name)")
   .eq("is_active",true).order("created_at",{ascending:false});
  if(error){
   console.warn("WowMezaSHOP: не удалось загрузить товары",error);
@@ -745,7 +745,7 @@ async function wmShopLoadProducts(){
  wmShopProducts.splice(0,wmShopProducts.length,...(data||[]).map(row=>({
   id:String(row.id),name:row.name,description:row.description||"",
   category:row.shop_categories?.name||"Алмазная мозаика",
-  price:Number(row.price)||0,image:row.image_url||"",stock:Number(row.stock)||0,emoji:"🎨"
+  price:Number(row.price)||0,oldPrice:Number(row.old_price)||0,featured:!!row.is_featured,createdAt:row.created_at,image:row.image_url||"",stock:Number(row.stock)||0,emoji:"🎨"
  })));
  wmShopProductsLoaded=true;
  wmShopCart=wmShopLoadCart();
@@ -784,14 +784,14 @@ function wmShopClose(){
  document.body.style.overflow="";
 }
 function wmShopRender(){
- const categories=["Все","Алмазная мозаика","Картины на холсте"];
+ const categories=["Все","✨ Новинки","🔥 Популярное","❤️ Избранное","Алмазная мозаика","Картины на холсте"];
  const categoryBox=document.getElementById("wmShopCategories");
  const productsBox=document.getElementById("wmShopProducts");
  if(!categoryBox || !productsBox)return;
  categoryBox.innerHTML=categories.map(c=>'<button type="button" class="'+(wmShopCategory===c?'active':'')+'" data-wmshop-category="'+c+'">'+c+'</button>').join("");
  const search=(document.getElementById("wmShopSearch")?.value||"").trim().toLocaleLowerCase();
- const list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||p.category===wmShopCategory)&&(p.name.toLocaleLowerCase().includes(search)||p.category.toLocaleLowerCase().includes(search)));
- productsBox.innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+(p.image?'<img src="'+wmShopEsc(p.image)+'" alt="'+wmShopEsc(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.emoji)+'</div><div class="wmshop-info"><div class="wmshop-name">'+wmShopEsc(p.name)+'</div><div class="wmshop-note">'+wmShopEsc(p.category)+'</div>'+(p.description?'<div class="wmshop-note">'+wmShopEsc(p.description)+'</div>':'')+'<div class="wmshop-price">'+p.price+' грн</div><button class="wmshop-add" type="button" data-wmshop-add="'+wmShopEsc(p.id)+'" '+(p.stock<=0?'disabled':'')+'>'+(p.stock<=0?'Нет в наличии':'＋ В корзину')+'</button></div></article>').join(""):""
+ let list=wmShopProducts.filter(p=>(wmShopCategory==="Все"||wmShopCategory==="✨ Новинки"||wmShopCategory==="🔥 Популярное"||wmShopCategory==="❤️ Избранное"||p.category===wmShopCategory)&&(p.name.toLocaleLowerCase().includes(search)||p.category.toLocaleLowerCase().includes(search)));if(wmShopCategory==="✨ Новинки")list=list.filter(p=>Date.now()-new Date(p.createdAt||0).getTime()<30*86400000);if(wmShopCategory==="🔥 Популярное")list=list.filter(p=>p.featured);if(wmShopCategory==="❤️ Избранное")list=list.filter(p=>wmShopFavorites.includes(p.id));
+ productsBox.innerHTML=list.length?list.map(p=>'<article class="wmshop-card"><div class="wmshop-art">'+(p.image?'<img src="'+wmShopEsc(p.image)+'" alt="'+wmShopEsc(p.name)+'" style="width:100%;height:100%;object-fit:cover">':p.emoji)+'</div><div class="wmshop-info"><div class="wmshop-badges">'+(p.oldPrice>p.price?'<span class="wmshop-badge sale">СКИДКА −'+Math.round((1-p.price/p.oldPrice)*100)+'%</span>':'')+(p.featured?'<span class="wmshop-badge">🔥 Популярное</span>':'')+(Date.now()-new Date(p.createdAt||0).getTime()<30*86400000?'<span class="wmshop-badge">Новинка</span>':'')+'</div><div class="wmshop-name">'+wmShopEsc(p.name)+'</div><div class="wmshop-note">'+wmShopEsc(p.category)+'</div><div class="wmshop-price">'+p.price+' грн '+(p.oldPrice>p.price?'<small style="font-size:13px;color:#aaa;text-decoration:line-through">'+p.oldPrice+' грн</small>':'')+'</div><div class="wmshop-card-actions"><button type="button" data-wmshop-detail="'+wmShopEsc(p.id)+'">Подробнее</button><button type="button" class="wmshop-fav" data-wmshop-fav="'+wmShopEsc(p.id)+'">'+(wmShopFavorites.includes(p.id)?'♥':'♡')+'</button></div><button class="wmshop-add" type="button" data-wmshop-add="'+wmShopEsc(p.id)+'" '+(p.stock<=0?'disabled':'')+'>'+(p.stock<=0?'Нет в наличии':'＋ В корзину')+'</button></div></article>').join(""):""
  wmShopUpdateCart();
 }
 function wmShopSetCategory(category){wmShopCategory=category;wmShopRender()}
@@ -841,8 +841,9 @@ document.getElementById("wmShopCategories")?.addEventListener("click",event=>{
 });
 document.getElementById("wmShopSearch")?.addEventListener("input",wmShopRender);
 document.getElementById("wmShopProducts")?.addEventListener("click",event=>{
- const button=event.target.closest("[data-wmshop-add]");
- if(button){event.preventDefault();wmShopAdd(button.dataset.wmshopAdd);}
+ const detail=event.target.closest("[data-wmshop-detail]");if(detail){event.preventDefault();wmShopOpenDetail(detail.dataset.wmshopDetail);return}
+ const fav=event.target.closest("[data-wmshop-fav]");if(fav){event.preventDefault();wmShopToggleFavorite(fav.dataset.wmshopFav);return}
+ const button=event.target.closest("[data-wmshop-add]");if(button){event.preventDefault();wmShopAdd(button.dataset.wmshopAdd);}
 });
 document.getElementById("wmShopCartItems")?.addEventListener("click",event=>{
  const button=event.target.closest("[data-wmshop-minus],[data-wmshop-plus],[data-wmshop-remove],[data-wmshop-clear]");
@@ -863,6 +864,7 @@ async function wmShopAdminLoad(){
  const select=document.getElementById("wmAdminProductCategory");
  if(select)select.innerHTML=wmShopAdminCategories.map(c=>'<option value="'+wmShopEsc(c.id)+'">'+wmShopEsc(c.name)+'</option>').join("");
  await wmShopAdminRenderList();
+ await wmShopAdminLoadOrders();
  await wmShopAdminLoadInbox();
  // Keep the seller inbox live even before a conversation is opened.
  wmShopChatSubscribe(null,true);
@@ -873,16 +875,16 @@ async function wmShopAdminRenderList(){
  const box=document.getElementById("wmShopAdminList");
  if(!box)return;
  box.innerHTML="Загружаю...";
- const {data,error}=await sb.from("shop_products").select("id,name,price,stock,is_active,image_url,category_id").order("created_at",{ascending:false});
+ const {data,error}=await sb.from("shop_products").select("id,name,price,old_price,stock,is_active,is_featured,image_url,category_id").order("created_at",{ascending:false});
  if(error){box.textContent="Не удалось загрузить товары: "+error.message;return}
  if(!data?.length){box.innerHTML='<p class="muted">Пока товаров нет. Добавь первую картину выше.</p>';return}
- box.innerHTML=data.map(p=>'<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff22;flex-wrap:wrap"><span><strong>'+wmShopEsc(p.name)+'</strong><br><small>'+Number(p.price)+' грн · Остаток: '+Number(p.stock)+' · '+(p.is_active?'В магазине':'Скрыт')+'</small></span><span><button type="button" onclick="wmShopAdminEdit(\''+wmShopEsc(p.id)+'\')">Изменить</button> <button type="button" onclick="wmShopAdminDelete(\''+wmShopEsc(p.id)+'\')">Удалить</button></span></div>').join("");
+ box.innerHTML=data.map(p=>'<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #ffffff22;flex-wrap:wrap"><span><strong>'+wmShopEsc(p.name)+'</strong><br><small>'+Number(p.price)+' грн'+(Number(p.old_price)>Number(p.price)?' · Старая цена: '+Number(p.old_price)+' грн':'')+' · Остаток: '+Number(p.stock)+' · '+(p.is_featured?'⭐ Популярное · ':'')+(p.is_active?'В магазине':'Скрыт')+'</small></span><span><button type="button" onclick="wmShopAdminEdit(\''+wmShopEsc(p.id)+'\')">Изменить</button> <button type="button" onclick="wmShopAdminDelete(\''+wmShopEsc(p.id)+'\')">Удалить</button></span></div>').join("");
 }
 function wmShopAdminClear(){
- ["wmAdminProductId","wmAdminProductName","wmAdminProductPrice","wmAdminProductDescription"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});
+ ["wmAdminProductId","wmAdminProductName","wmAdminProductPrice","wmAdminProductOldPrice","wmAdminProductDescription"].forEach(id=>{const el=document.getElementById(id);if(el)el.value=""});
  const stock=document.getElementById("wmAdminProductStock");if(stock)stock.value="1";
  const image=document.getElementById("wmAdminProductImage");if(image)image.value="";
- const active=document.getElementById("wmAdminProductActive");if(active)active.checked=true;
+ const active=document.getElementById("wmAdminProductActive");if(active)active.checked=true;const featured=document.getElementById("wmAdminProductFeatured");if(featured)featured.checked=false;
  const category=document.getElementById("wmAdminProductCategory");if(category&&category.options.length)category.selectedIndex=0;
 }
 async function wmShopAdminEdit(id){
@@ -892,7 +894,7 @@ async function wmShopAdminEdit(id){
  document.getElementById("wmAdminProductId").value=p.id;
  document.getElementById("wmAdminProductName").value=p.name||"";
  document.getElementById("wmAdminProductCategory").value=p.category_id||"";
- document.getElementById("wmAdminProductPrice").value=p.price||"";
+ document.getElementById("wmAdminProductPrice").value=p.price||"";document.getElementById("wmAdminProductOldPrice").value=p.old_price||"";document.getElementById("wmAdminProductFeatured").checked=!!p.is_featured;
  document.getElementById("wmAdminProductStock").value=p.stock??1;
  document.getElementById("wmAdminProductDescription").value=p.description||"";
  document.getElementById("wmAdminProductActive").checked=!!p.is_active;
@@ -921,7 +923,7 @@ async function wmShopAdminSave(){
   image_url=sb.storage.from("wowmeza-shop").getPublicUrl(path).data.publicUrl;
  }
  const id=document.getElementById("wmAdminProductId").value;
- const payload={name,category_id,description,price,stock,is_active:document.getElementById("wmAdminProductActive").checked,updated_at:new Date().toISOString()};
+ const oldPriceValue=Number(document.getElementById("wmAdminProductOldPrice").value)||null;if(oldPriceValue!==null&&oldPriceValue<=price){status.textContent="Старая цена должна быть выше текущей цены.";return}const payload={name,category_id,description,price,old_price:oldPriceValue,is_featured:document.getElementById("wmAdminProductFeatured").checked,stock,is_active:document.getElementById("wmAdminProductActive").checked,updated_at:new Date().toISOString()};
  if(image_url)payload.image_url=image_url;
  if(!id){
   payload.slug=name.toLocaleLowerCase("ru").replace(/[^a-zа-яё0-9]+/gi,"-").replace(/^-|-$/g,"")+"-"+Date.now().toString(36);
@@ -932,6 +934,7 @@ async function wmShopAdminSave(){
  status.textContent=id?"Товар обновлён.":"Товар добавлен в магазин.";
  wmShopAdminClear();
  await wmShopAdminRenderList();
+ await wmShopAdminLoadOrders();
  wmShopProductsLoaded=false;
  await wmShopLoadProducts();
 }
@@ -947,6 +950,51 @@ async function wmShopAdminDelete(id){
  await wmShopLoadProducts();
 }
 
+
+/* WowMezaSHOP — избранное, товар, заказы и отзывы */
+let wmShopFavorites=[];try{wmShopFavorites=JSON.parse(localStorage.getItem("wmshop_favorites")||"[]");if(!Array.isArray(wmShopFavorites))wmShopFavorites=[]}catch(e){wmShopFavorites=[]}
+function wmShopSaveFavorites(){try{localStorage.setItem("wmshop_favorites",JSON.stringify(wmShopFavorites))}catch(e){}}
+function wmShopToggleFavorite(id){wmShopFavorites=wmShopFavorites.includes(id)?wmShopFavorites.filter(x=>x!==id):[...wmShopFavorites,id];wmShopSaveFavorites();wmShopRender()}
+function wmShopShowFavorites(){wmShopCategory="❤️ Избранное";wmShopRender();document.getElementById("wmShopProducts")?.scrollIntoView({behavior:"smooth",block:"start"})}
+function wmShopOpenDetail(id){
+ const p=wmShopProducts.find(x=>x.id===id);if(!p)return;const box=document.getElementById("wmShopDetail"),content=document.getElementById("wmShopDetailContent");if(!box||!content)return;
+ content.innerHTML='<div class="wmshop-detail-grid"><div>'+(p.image?'<img src="'+wmShopEsc(p.image)+'" alt="'+wmShopEsc(p.name)+'">':'<div class="wmshop-art" style="height:280px;border-radius:14px">'+p.emoji+'</div>')+'</div><div><div class="wmshop-badges">'+(p.oldPrice>p.price?'<span class="wmshop-badge sale">СКИДКА −'+Math.round((1-p.price/p.oldPrice)*100)+'%</span>':'')+(p.featured?'<span class="wmshop-badge">🔥 Популярное</span>':'')+'</div><h2>'+wmShopEsc(p.name)+'</h2><p class="wmshop-note">'+wmShopEsc(p.category)+'</p><div class="wmshop-price">'+p.price+' грн '+(p.oldPrice>p.price?'<small style="font-size:14px;color:#aaa;text-decoration:line-through">'+p.oldPrice+' грн</small>':'')+'</div><p style="line-height:1.6;white-space:pre-wrap">'+wmShopEsc(p.description||"Описание пока не добавлено.")+'</p><p class="wmshop-note">В наличии: '+p.stock+'</p><button class="wmshop-add" type="button" onclick="wmShopAdd(\''+wmShopEsc(p.id)+'\')">＋ В корзину</button><button class="wmshop-fav" type="button" style="margin-top:8px" onclick="wmShopToggleFavorite(\''+wmShopEsc(p.id)+'\');wmShopOpenDetail(\''+wmShopEsc(p.id)+'\')">'+(wmShopFavorites.includes(p.id)?"♥ В избранном":"♡ В избранное")+'</button></div></div><div class="wmshop-reviews"><h3>⭐ Отзывы покупателей</h3><div id="wmShopReviewsList">Загружаем отзывы...</div><div id="wmShopReviewForm"></div></div>';
+ box.style.display="flex";document.body.style.overflow="hidden";wmShopLoadReviews(id);
+}
+function wmShopCloseDetail(){const box=document.getElementById("wmShopDetail");if(box)box.style.display="none";if(!document.getElementById("wmShopOverlay")?.classList.contains("open"))document.body.style.overflow=""}
+async function wmShopLoadReviews(productId){
+ const list=document.getElementById("wmShopReviewsList"),form=document.getElementById("wmShopReviewForm");if(!list)return;const {data,error}=await sb.from("shop_reviews").select("id,user_id,rating,review,created_at").eq("product_id",productId).order("created_at",{ascending:false}).limit(30);
+ if(error){list.textContent="Отзывы временно недоступны.";return}list.innerHTML=data?.length?data.map(r=>'<div class="wmshop-review"><strong>'+("★".repeat(r.rating))+'</strong><div>'+wmShopEsc(r.review)+'</div><small class="wmshop-note">'+new Date(r.created_at).toLocaleDateString("ru-RU")+'</small></div>').join(""):'<p class="wmshop-note">Пока отзывов нет.</p>';
+ if(!form)return;const {data:session}=await sb.auth.getSession(),user=session?.session?.user;if(!user){form.innerHTML='<p class="wmshop-note">Войди, чтобы оставить отзыв после покупки.</p>';return}
+ const {data:eligible}=await sb.from("shop_order_items").select("order_id,shop_orders!inner(id,status,customer_id)").eq("product_id",productId).eq("shop_orders.customer_id",user.id).eq("shop_orders.status","completed").limit(1);
+ if(!eligible?.length){form.innerHTML='<p class="wmshop-note">Отзыв можно оставить после доставки заказа.</p>';return}const orderId=eligible[0].order_id;
+ const {data:existing}=await sb.from("shop_reviews").select("id").eq("product_id",productId).eq("order_id",orderId).eq("user_id",user.id).maybeSingle();
+ form.innerHTML=existing?'<p class="wmshop-note">Спасибо! Ты уже оставил отзыв на эту покупку.</p>':'<form onsubmit="event.preventDefault();wmShopSubmitReview(\''+wmShopEsc(productId)+'\',\''+wmShopEsc(orderId)+'\')"><h4>Оставить отзыв</h4><select id="wmShopReviewRating"><option value="5">★★★★★ — Отлично</option><option value="4">★★★★☆ — Хорошо</option><option value="3">★★★☆☆ — Нормально</option><option value="2">★★☆☆☆ — Плохо</option><option value="1">★☆☆☆☆ — Очень плохо</option></select><textarea id="wmShopReviewText" maxlength="1000" required placeholder="Расскажи о покупке..." style="width:100%;min-height:75px;margin:8px 0;background:#111126;color:#fff;border:1px solid #ffffff25;border-radius:10px;padding:10px"></textarea><button class="wmshop-add" type="submit">Опубликовать отзыв</button></form>';
+}
+async function wmShopSubmitReview(productId,orderId){const {data:session}=await sb.auth.getSession(),user=session?.session?.user;if(!user)return;const review=document.getElementById("wmShopReviewText").value.trim(),rating=Number(document.getElementById("wmShopReviewRating").value);if(!review)return;const {error}=await sb.from("shop_reviews").insert({product_id:productId,order_id:orderId,user_id:user.id,rating,review});if(error){alert("Не удалось опубликовать отзыв: "+error.message);return}await wmShopLoadReviews(productId)}
+const wmShopOrderStatus={new:"Новый",confirmed:"Подтверждён",processing:"Собирается",shipped:"Отправлен",completed:"Доставлен",cancelled:"Отменён"};
+function wmShopShowOrders(){wmShopHideCart();const box=document.getElementById("wmShopOrders");if(box){box.style.display="block";box.scrollIntoView({behavior:"smooth",block:"start"})}wmShopLoadCustomerOrders()}
+function wmShopHideOrders(){const box=document.getElementById("wmShopOrders");if(box)box.style.display="none"}
+async function wmShopLoadCustomerOrders(){
+ const box=document.getElementById("wmShopOrdersList");if(!box||!sb)return;const {data:session}=await sb.auth.getSession(),user=session?.session?.user;if(!user){box.innerHTML='<p>Войди в аккаунт, чтобы видеть заказы.</p><button onclick="openSocial(\'auth\')">Войти</button>';return}box.textContent="Загружаем заказы...";
+ const {data:orders,error}=await sb.from("shop_orders").select("id,status,created_at,shop_order_items(product_name,unit_price,quantity,line_total)").eq("customer_id",user.id).order("created_at",{ascending:false});if(error){box.textContent="Не удалось загрузить заказы: "+error.message;return}
+ box.innerHTML=orders?.length?orders.map(o=>'<article class="wmshop-review"><strong>Заказ №'+wmShopEsc(o.id.slice(0,8).toUpperCase())+'</strong> <span class="wmshop-status-pill">'+wmShopEsc(wmShopOrderStatus[o.status]||o.status)+'</span><div class="wmshop-note">'+new Date(o.created_at).toLocaleString("ru-RU")+'</div>'+(o.shop_order_items||[]).map(i=>'<div>'+wmShopEsc(i.product_name)+' × '+i.quantity+' — '+Number(i.line_total||i.unit_price*i.quantity)+' грн</div>').join("")+'<strong>Итого: '+(o.shop_order_items||[]).reduce((sum,i)=>sum+Number(i.line_total||i.unit_price*i.quantity),0)+' грн</strong></article>').join(""):'<p class="wmshop-note">Заказов пока нет.</p>';
+}
+async function wmShopCreateOrder(){
+ const status=document.getElementById("wmShopCheckoutStatus");if(!wmShopCart.length){status.textContent="Сначала добавь товары в корзину.";return}const {data:session}=await sb.auth.getSession(),user=session?.session?.user;if(!user){status.textContent="Для оформления войди в аккаунт.";openSocial("auth");return}
+ const name=document.getElementById("wmOrderName").value.trim(),phone=document.getElementById("wmOrderPhone").value.trim();if(!name||!phone){status.textContent="Укажи имя и номер телефона.";return}status.textContent="Создаём заказ...";
+ const payload={customer_id:user.id,customer_name:name,phone,email:user.email||null,city:document.getElementById("wmOrderCity").value.trim()||null,delivery_method:document.getElementById("wmOrderDelivery").value,delivery_address:document.getElementById("wmOrderAddress").value.trim()||null,comment:document.getElementById("wmOrderComment").value.trim()||null};
+ const {data:order,error}=await sb.from("shop_orders").insert(payload).select("id").single();if(error){status.textContent="Не удалось создать заказ: "+error.message;return}
+ const items=wmShopCart.map(p=>({order_id:order.id,product_id:p.id,product_name:p.name,unit_price:p.price,quantity:p.qty}));const saved=await sb.from("shop_order_items").insert(items);
+ if(saved.error){status.textContent="Заказ создан, но состав не сохранился. Напиши продавцу и сообщи номер "+order.id.slice(0,8)+". Ошибка: "+saved.error.message;return}
+ wmShopClearCart();status.textContent="Заказ принят! Номер: "+order.id.slice(0,8).toUpperCase()+". Продавец свяжется с тобой для подтверждения.";await wmShopLoadCustomerOrders();wmShopShowOrders();
+}
+async function wmShopAdminLoadOrders(){
+ if(!adminUser||!sb)return;const box=document.getElementById("wmShopAdminOrders");if(!box)return;const {data:orders,error}=await sb.from("shop_orders").select("id,customer_id,customer_name,phone,city,delivery_method,delivery_address,comment,status,created_at,shop_order_items(product_name,unit_price,quantity,line_total)").order("created_at",{ascending:false}).limit(100);
+ if(error){box.textContent="Не удалось загрузить заказы: "+error.message;return}box.innerHTML=orders?.length?orders.map(o=>'<article class="wmshop-review"><strong>Заказ '+wmShopEsc(o.id.slice(0,8).toUpperCase())+' · '+wmShopEsc(o.customer_name)+'</strong><div class="wmshop-note">'+wmShopEsc(o.phone)+' · '+wmShopEsc(o.city||"Город не указан")+' · '+wmShopEsc(o.delivery_method||"")+' '+wmShopEsc(o.delivery_address||"")+'</div>'+(o.shop_order_items||[]).map(i=>'<div>'+wmShopEsc(i.product_name)+' × '+i.quantity+' — '+Number(i.line_total||i.unit_price*i.quantity)+' грн</div>').join("")+'<div class="wmshop-note">Комментарий: '+wmShopEsc(o.comment||"—")+'</div><div class="wmshop-note">Итого: '+(o.shop_order_items||[]).reduce((sum,i)=>sum+Number(i.line_total||i.unit_price*i.quantity),0)+' грн</div><select data-wmshop-order-status="'+wmShopEsc(o.id)+'">'+Object.entries(wmShopOrderStatus).map(([k,v])=>'<option value="'+k+'" '+(o.status===k?'selected':'')+'>'+v+'</option>').join("")+'</select> <button type="button" onclick="wmShopAdminSetOrderStatus(\''+wmShopEsc(o.id)+'\')">Сохранить статус</button></article>').join(""):'<p class="muted">Заказов пока нет.</p>';
+}
+async function wmShopAdminSetOrderStatus(id){if(!adminUser||!sb)return;const select=document.querySelector('[data-wmshop-order-status="'+CSS.escape(id)+'"]');if(!select)return;const {error}=await sb.from("shop_orders").update({status:select.value,updated_at:new Date().toISOString()}).eq("id",id);if(error){alert("Не удалось обновить статус: "+error.message);return}await wmShopAdminLoadOrders()}
+ 
 /* WowMezaSHOP — личный чат покупателя с продавцом */
 let wmShopChatPending=false;
 let wmShopChatAdmin=false;
@@ -1101,6 +1149,10 @@ window.wmShopClose=wmShopClose;
 window.wmShopShowCart=wmShopShowCart;
 window.wmShopHideCart=wmShopHideCart;
 window.wmShopSetCategory=wmShopSetCategory;
+window.wmShopShowFavorites=wmShopShowFavorites;
+window.wmShopShowOrders=wmShopShowOrders;
+window.wmShopHideOrders=wmShopHideOrders;
+window.wmShopCloseDetail=wmShopCloseDetail;
 </script>
 <script>
 "use strict";
