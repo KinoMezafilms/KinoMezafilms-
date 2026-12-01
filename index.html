@@ -468,6 +468,25 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 @keyframes wmShopGlow{50%{filter:brightness(1.3);box-shadow:0 0 24px #ff278bbb,0 0 44px #873cffbb!important}}
 .wmshop-overlay{display:none;position:fixed;inset:0;z-index:60;overflow-y:auto;padding:16px;background:radial-gradient(ellipse at 10% 5%,#ff278b44,transparent 34%),radial-gradient(ellipse at 92% 18%,#247bff44,transparent 35%),linear-gradient(145deg,#090817,#11152d 55%,#1b0c2b)}
 .wmshop-overlay.open{display:block}.wmshop-wrap{max-width:1250px;margin:auto}
+.wmshop-wrap.chat-open>.wmshop-home{display:none!important}
+.wmshop-chat-page{display:none;min-height:calc(100vh - 32px);max-width:900px;margin:0 auto;padding:8px 0 24px}
+.wmshop-chat-page.open{display:flex;flex-direction:column}
+.wmchat-shell{display:flex;flex-direction:column;min-height:min(78vh,760px);border:1px solid #ffffff28;border-radius:22px;overflow:hidden;background:linear-gradient(155deg,#211a3cee,#10172dee);box-shadow:0 20px 60px #0008}
+.wmchat-head{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid #ffffff20;background:#ffffff09}
+.wmchat-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff278b,#873cff,#168bff);font-size:22px}
+.wmchat-head-info{flex:1;min-width:0}.wmchat-head-info strong{display:block}.wmchat-head-info small{color:#bdb4d5}
+.wmchat-messages{flex:1;min-height:300px;max-height:58vh;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px}
+.wmchat-empty{margin:auto;text-align:center;color:#bdb4d5;line-height:1.6;padding:28px}
+.wmchat-bubble{max-width:min(78%,560px);padding:11px 14px;border-radius:17px 17px 17px 5px;background:#ffffff14;border:1px solid #ffffff12;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+.wmchat-bubble.mine{align-self:flex-end;background:linear-gradient(120deg,#8b35ff,#db2777);border:0;border-radius:17px 17px 5px 17px}
+.wmchat-time{font-size:10px;opacity:.7;margin-top:5px;text-align:right}
+.wmchat-compose{display:flex;gap:9px;padding:12px;border-top:1px solid #ffffff20;background:#08081788}
+.wmchat-compose textarea{flex:1;min-width:0;min-height:48px;max-height:130px;resize:vertical;border:1px solid #ffffff25;border-radius:14px;background:#111126;color:#fff;padding:13px;font:inherit}
+.wmchat-compose button{min-width:54px;border:0;border-radius:14px;background:linear-gradient(120deg,#ff278b,#873cff,#168bff);font-weight:900}
+.wmchat-status{min-height:20px;padding:0 14px 8px;color:#d8b4fe;font-size:12px}
+.wmchat-inbox-row{display:flex;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #ffffff18;cursor:pointer}
+.wmchat-inbox-row:hover{background:#ffffff0c}
+@media(max-width:600px){.wmshop-chat-page{min-height:calc(100vh - 24px)}.wmchat-shell{min-height:calc(100vh - 110px)}.wmchat-messages{max-height:none}.wmchat-bubble{max-width:88%}}
 .wmshop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 16px}
 .wmshop-brand{font-size:clamp(24px,4vw,34px);font-weight:1000;letter-spacing:-1px;background:linear-gradient(90deg,#ff4da6,#b66bff,#51c7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .wmshop-hero{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff30;border-radius:26px;padding:clamp(26px,5vw,60px);margin:8px 0 24px;background:radial-gradient(circle at 80% 20%,#ffb52e99,transparent 23%),radial-gradient(circle at 78% 78%,#ff278c99,transparent 30%),radial-gradient(circle at 95% 48%,#3d7bff99,transparent 35%),linear-gradient(120deg,#291044,#171b46 60%,#17102b);box-shadow:0 20px 70px #0009}
@@ -579,6 +598,9 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
    <p id="wmShopAdminStatus" class="admin-status"></p>
    <h3>Товары магазина</h3>
    <div id="wmShopAdminList"></div>
+   <div style="margin-top:24px;padding-top:18px;border-top:1px solid #ffffff22"><h2>💬 Сообщения покупателей</h2><p class="muted">Здесь отображаются диалоги из кнопки «Чат с продавцом».</p><div id="wmShopAdminInbox"><p class="muted">Загружаю переписки...</p></div>
+    <div id="wmShopAdminConversation" style="display:none;margin-top:14px"><h3 id="wmShopAdminChatTitle">Переписка</h3><div id="wmShopAdminChatMessages" class="wmchat-messages" style="max-height:380px;min-height:180px;background:#080817;border-radius:12px"></div><form class="wmchat-compose" onsubmit="event.preventDefault();wmShopAdminChatSend()"><textarea id="wmShopAdminChatInput" maxlength="2000" placeholder="Ответить покупателю..."></textarea><button type="submit">➤</button></form><p id="wmShopAdminChatStatus" class="admin-status"></p></div>
+   </div>
   </section>
  </div>
 </section>
@@ -597,13 +619,21 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 <footer>KinoMezafilms © 2026</footer>
 
 
-<section id="wmShopOverlay" class="wmshop-overlay" aria-label="WowMezaSHOP"><div class="wmshop-wrap">
+<section id="wmShopOverlay" class="wmshop-overlay" aria-label="WowMezaSHOP"><div class="wmshop-wrap"><div class="wmshop-home">
 <div class="wmshop-top"><div><div class="wmshop-brand">✦ WOWMEZASHOP</div><div class="wmshop-note">Яркие находки для яркой жизни</div></div><div><button type="button" onclick="wmShopShowCart()">🛒 Корзина <span id="wmShopCartCount">0</span></button> <button type="button" onclick="wmShopClose()">✕ Закрыть</button></div></div>
-<div class="wmshop-hero"><div class="wmshop-kicker">WOW ART · HANDMADE · UNIQUE</div><h1>Открой свой WOW!</h1><p>Добро пожаловать в наш магазин! 🛍️<br>Рады видеть вас здесь! Открывайте для себя интересные товары, выбирайте то, что вам нравится, и находите что-то особенное для себя.<br>Приятных покупок! ❤️</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button></div>
+<div class="wmshop-hero"><div class="wmshop-kicker">WOW ART · HANDMADE · UNIQUE</div><h1>Открой свой WOW!</h1><p>Добро пожаловать в наш магазин! 🛍️<br>Рады видеть вас здесь! Открывайте для себя интересные товары, выбирайте то, что вам нравится, и находите что-то особенное для себя.<br>Приятных покупок! ❤️</p><button class="wmshop-add" style="width:auto;padding:13px 22px" onclick="document.getElementById('wmShopProducts').scrollIntoView({behavior:'smooth'})">Смотреть товары ↓</button> <button type="button" style="width:auto;padding:13px 22px;background:linear-gradient(100deg,#168bff,#873cff,#ff278b);border:0;font-weight:900" onclick="wmShopOpenChat()">💬 Чат с продавцом</button></div>
 <div class="wmshop-tools"><input id="wmShopSearch" placeholder="🔎 Найти товар..."><button type="button" onclick="wmShopShowCart()">🛒 Открыть корзину</button></div>
 <div id="wmShopCategories" class="wmshop-categories"></div><div id="wmShopProducts" class="wmshop-products"></div>
 <section id="wmShopCart" class="wmshop-cart" style="display:none"><div class="wmshop-top"><h2 style="margin:0">🛒 Твоя корзина</h2><button type="button" onclick="wmShopHideCart()">Свернуть</button></div><div id="wmShopCartItems"></div><div class="wmshop-note" style="margin-top:12px">Корзина готова. Оформление заказов и оплата будут подключены отдельным этапом.</div></section>
 <p class="wmshop-note">Авторские работы ручной работы. Каталог будем пополнять настоящими фотографиями и ценами.</p>
+</div>
+<section id="wmShopChatPage" class="wmshop-chat-page" aria-label="Чат с продавцом">
+ <div class="wmshop-top"><div><div class="wmshop-brand">💬 Чат с продавцом</div><div class="wmshop-note">Напиши нам — ответим здесь же</div></div><button type="button" onclick="wmShopCloseChat()">← Назад в магазин</button></div>
+ <div class="wmchat-shell"><div class="wmchat-head"><div class="wmchat-avatar">✦</div><div class="wmchat-head-info"><strong>Продавец WowMezaSHOP</strong><small>Твоя личная переписка с магазином</small></div></div>
+  <div id="wmShopChatMessages" class="wmchat-messages"><div class="wmchat-empty">Напиши нам — будем рады помочь! 💜</div></div><div id="wmShopChatStatus" class="wmchat-status"></div>
+  <form class="wmchat-compose" onsubmit="event.preventDefault();wmShopChatSend()"><textarea id="wmShopChatInput" maxlength="2000" placeholder="Написать сообщение..." aria-label="Текст сообщения"></textarea><button type="submit" aria-label="Отправить сообщение">➤</button></form>
+ </div>
+</section>
 </div></section>
 <section id="socialOverlay" class="social-overlay" aria-label="Клипы KinoMezafilms">
  <div class="social-wrap">
@@ -830,7 +860,8 @@ async function wmShopAdminLoad(){
  const select=document.getElementById("wmAdminProductCategory");
  if(select)select.innerHTML=wmShopAdminCategories.map(c=>'<option value="'+wmShopEsc(c.id)+'">'+wmShopEsc(c.name)+'</option>').join("");
  await wmShopAdminRenderList();
- if(status)status.textContent="Панель магазина готова. Товары сохраняются в базе сайта.";
+ await wmShopAdminLoadInbox();
+ if(status)status.textContent="Панель магазина готова. Товары и сообщения покупателей доступны здесь.";
 }
 async function wmShopAdminRenderList(){
  if(!adminUser||!sb)return;
@@ -1779,6 +1810,7 @@ function socialUpdatePanels(){
  if(logged&&socialCurrentTab==="auth")socialCurrentTab="recommendations";
  if(logged)document.getElementById("socialWelcome").textContent="Аккаунт";
  socialSetTab(socialCurrentTab);
+ if(logged&&wmShopChatPending){wmShopChatPending=false;wmShopShowChatPage();}
 }
 
 async function socialSignUp(){
