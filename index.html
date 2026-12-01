@@ -986,7 +986,7 @@ async function wmShopCreateOrder(){
  const payload={customer_id:user.id,customer_name:name,phone,email:user.email||null,city:document.getElementById("wmOrderCity").value.trim()||null,delivery_method:document.getElementById("wmOrderDelivery").value,delivery_address:document.getElementById("wmOrderAddress").value.trim()||null,comment:document.getElementById("wmOrderComment").value.trim()||null};
  const {data:order,error}=await sb.from("shop_orders").insert(payload).select("id").single();if(error){status.textContent="Не удалось создать заказ: "+error.message;return}
  const items=wmShopCart.map(p=>({order_id:order.id,product_id:p.id,product_name:p.name,unit_price:p.price,quantity:p.qty}));const saved=await sb.from("shop_order_items").insert(items);
- if(saved.error){status.textContent="Заказ создан, но состав не сохранился. Напиши продавцу и сообщи номер "+order.id.slice(0,8)+". Ошибка: "+saved.error.message;return}
+ if(saved.error){await sb.from("shop_orders").delete().eq("id",order.id);status.textContent="Не удалось оформить заказ: "+saved.error.message+" Проверь наличие товаров и попробуй снова.";return}
  wmShopClearCart();status.textContent="Заказ принят! Номер: "+order.id.slice(0,8).toUpperCase()+". Продавец свяжется с тобой для подтверждения.";await wmShopLoadCustomerOrders();wmShopShowOrders();
 }
 async function wmShopAdminLoadOrders(){
