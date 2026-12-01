@@ -861,6 +861,8 @@ async function wmShopAdminLoad(){
  if(select)select.innerHTML=wmShopAdminCategories.map(c=>'<option value="'+wmShopEsc(c.id)+'">'+wmShopEsc(c.name)+'</option>').join("");
  await wmShopAdminRenderList();
  await wmShopAdminLoadInbox();
+ // Keep the seller inbox live even before a conversation is opened.
+ wmShopChatSubscribe(null,true);
  if(status)status.textContent="Панель магазина готова. Товары и сообщения покупателей доступны здесь.";
 }
 async function wmShopAdminRenderList(){
