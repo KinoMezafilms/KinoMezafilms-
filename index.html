@@ -774,6 +774,7 @@ function wmShopAdd(id){
 function wmShopChange(id,delta){
  const item=wmShopCart.find(p=>p.id===id);
  if(!item)return;
+ if(delta>0&&item.qty>=Number(item.stock||0))return;
  item.qty+=delta;
  if(item.qty<=0)wmShopCart=wmShopCart.filter(p=>p.id!==id);
  wmShopSave();wmShopUpdateCart();
