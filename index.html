@@ -934,6 +934,7 @@ async function wmShopOpenChat(){
  const {data}=await sb.auth.getSession();
  if(!data?.session?.user){
   wmShopChatPending=true;
+  wmShopClose();
   openSocial("auth");
   socialStatus("socialAuthStatus","Чтобы написать продавцу и сохранить переписку, войди или создай бесплатный аккаунт.");
   return;
@@ -945,6 +946,7 @@ async function wmShopShowChatPage(){
  const wrap=overlay?.querySelector(".wmshop-wrap");
  const page=document.getElementById("wmShopChatPage");
  if(!wrap||!page||!sb)return;
+ if(document.getElementById("socialOverlay")?.classList.contains("open"))closeSocial();
  const {data}=await sb.auth.getSession();
  const user=data?.session?.user;
  if(!user){wmShopChatPending=true;openSocial("auth");return}
@@ -963,6 +965,8 @@ async function wmShopShowChatPage(){
   await wmShopChatLoadCustomer();
   wmShopChatSubscribe(user.id,false);
  }
+ document.getElementById("wmShopOverlay")?.classList.add("open");
+ document.body.style.overflow="hidden";
  wrap.classList.add("chat-open");
  page.classList.add("open");
 }
