@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kinomezafilms.github.io/KinoMezafilms-/sitemap.xml
