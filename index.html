@@ -1295,7 +1295,7 @@ async function getSavedPoster(id){
  const db=await openPosterDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction(POSTER_STORE_NAME,"readonly");
-  const req=tx.objectStore(POSTER_STORE_NAME).get(id);
+  const req=tx.objectStore(POSTER_STORE_NAME).get("poster-v2-"+id);
   req.onsuccess=()=>resolve(req.result||null);
   req.onerror=()=>reject(req.error);
  });
@@ -1304,7 +1304,7 @@ async function savePoster(id,blob){
  const db=await openPosterDB();
  return new Promise((resolve,reject)=>{
   const tx=db.transaction(POSTER_STORE_NAME,"readwrite");
-  tx.objectStore(POSTER_STORE_NAME).put(blob,id);
+  tx.objectStore(POSTER_STORE_NAME).put(blob,"poster-v2-"+id);
   tx.oncomplete=()=>resolve(true);
   tx.onerror=()=>reject(tx.error);
   tx.onabort=()=>reject(tx.error);
@@ -1314,30 +1314,19 @@ function getLegacyPoster(id){
  try{return localStorage.getItem("km_poster_"+id)}catch(error){return null}
 }
 async function findPosterUrl(movie){
- const wikiTitle=String(movie.wiki||movie.title||"").trim();
+ /* Берём изображение только с точной страницы фильма/сериала.
+    Поиск похожих страниц отключён: он подставлял портреты актёров вместо афиш. */
+ const wikiTitle=String(movie.wiki||"").trim();
  if(!wikiTitle)return null;
- const languages=["ru","en"];
- for(const lang of languages){
+ for(const lang of ["ru","en"]){
   try{
    const api="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=700&titles="+encodeURIComponent(wikiTitle)+"&origin=*";
    const response=await fetch(api);
-   if(!response.ok)throw new Error("Wikipedia API "+lang);
+   if(!response.ok)continue;
    const data=await response.json();
-   const pages=Object.values(data.query?.pages||{});
-   const image=pages.find(page=>page.thumbnail?.source)?.thumbnail?.source;
-   if(image)return image;
-  }catch(error){console.warn("Поиск постера в Википедии "+lang+" не удался:",error)}
- }
- for(const lang of languages){
-  try{
-   const searchUrl="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrsearch="+encodeURIComponent(wikiTitle)+"&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=700&origin=*";
-   const response=await fetch(searchUrl);
-   if(!response.ok)throw new Error("Wikipedia search "+lang);
-   const data=await response.json();
-   const pages=Object.values(data.query?.pages||{});
-   const image=pages.find(page=>page.thumbnail?.source)?.thumbnail?.source;
-   if(image)return image;
-  }catch(error){console.warn("Поиск похожей страницы в Википедии "+lang+" не удался:",error)}
+   const page=Object.values(data.query?.pages||{})[0];
+   if(page&&!page.missing&&page.thumbnail?.source)return page.thumbnail.source;
+  }catch(error){console.warn("Не удалось получить афишу точной страницы "+lang+":",error)}
  }
  return null;
 }
