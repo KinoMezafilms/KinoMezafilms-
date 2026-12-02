@@ -1356,8 +1356,7 @@ async function getPoster(movie){
     return localUrl;
    }
   }catch(error){console.warn("Не удалось прочитать сохранённый постер:",error)}
-  const oldUrl=getLegacyPoster(movie.id);
-  if(oldUrl){try{return await downloadAndSavePoster(movie.id,oldUrl)}catch(error){console.warn("Старая ссылка не сработала:",error)}}
+  /* Старые ссылки localStorage отключены: там могли сохраниться портреты актёров. */
   const imageUrl=await findPosterUrl(movie);
   if(!imageUrl)return null;
   try{return await downloadAndSavePoster(movie.id,imageUrl)}
