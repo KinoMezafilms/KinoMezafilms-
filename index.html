@@ -1314,11 +1314,18 @@ function getLegacyPoster(id){
  try{return localStorage.getItem("km_poster_"+id)}catch(error){return null}
 }
 async function findPosterUrl(movie){
- /* Берём изображение только с точной страницы фильма/сериала.
-    Поиск похожих страниц отключён: он подставлял портреты актёров вместо афиш. */
+ /* Получаем изображение точной страницы фильма/сериала, без поиска по похожим страницам. */
  const wikiTitle=String(movie.wiki||"").trim();
  if(!wikiTitle)return null;
- for(const lang of ["ru","en"]){
+ for(const lang of ["en","ru"]){
+  try{
+   const api="https://"+lang+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(wikiTitle);
+   const response=await fetch(api,{headers:{"accept":"application/json"}});
+   if(!response.ok)continue;
+   const data=await response.json();
+   const image=data.originalimage?.source||data.thumbnail?.source;
+   if(image)return image;
+  }catch(error){console.warn("Не удалось получить изображение точной страницы "+lang+":",error)}
   try{
    const api="https://"+lang+".wikipedia.org/w/api.php?action=query&format=json&prop=pageimages&piprop=thumbnail&pithumbsize=700&titles="+encodeURIComponent(wikiTitle)+"&origin=*";
    const response=await fetch(api);
@@ -1326,7 +1333,7 @@ async function findPosterUrl(movie){
    const data=await response.json();
    const page=Object.values(data.query?.pages||{})[0];
    if(page&&!page.missing&&page.thumbnail?.source)return page.thumbnail.source;
-  }catch(error){console.warn("Не удалось получить афишу точной страницы "+lang+":",error)}
+  }catch(error){console.warn("Не удалось получить миниатюру точной страницы "+lang+":",error)}
  }
  return null;
 }
@@ -1348,24 +1355,11 @@ async function getPoster(movie){
  if(posterCache.has(movie.id))return posterCache.get(movie.id);
  if(posterRequests.has(movie.id))return posterRequests.get(movie.id);
  const task=(async()=>{
-  try{
-   const savedBlob=await getSavedPoster(movie.id);
-   if(savedBlob instanceof Blob&&savedBlob.size>0){
-    const localUrl=URL.createObjectURL(savedBlob);
-    posterCache.set(movie.id,localUrl);
-    return localUrl;
-   }
-  }catch(error){console.warn("Не удалось прочитать сохранённый постер:",error)}
-  /* Старые ссылки localStorage отключены: там могли сохраниться портреты актёров. */
+  /* Не блокируем показ картинок IndexedDB: мобильные браузеры могут запрещать её открытие. */
   const imageUrl=await findPosterUrl(movie);
   if(!imageUrl)return null;
-  try{return await downloadAndSavePoster(movie.id,imageUrl)}
-  catch(error){
-   console.warn("Не удалось сохранить файл постера:",error);
-   posterCache.set(movie.id,imageUrl);
-   try{localStorage.setItem("km_poster_"+movie.id,imageUrl)}catch(storageError){}
-   return imageUrl;
-  }
+  posterCache.set(movie.id,imageUrl);
+  return imageUrl;
  })();
  posterRequests.set(movie.id,task);
  try{return await task}finally{posterRequests.delete(movie.id)}
