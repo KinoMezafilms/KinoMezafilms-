@@ -523,6 +523,16 @@ header{background:rgba(4,8,20,.82)!important;backdrop-filter:blur(14px)}
 @media(max-width:900px){.wmshop-products{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:620px){.wmshop-overlay{padding:10px}.wmshop-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wmshop-art{height:125px;font-size:58px}.wmshop-tools{grid-template-columns:1fr}.wmshop-hero{border-radius:19px;padding:25px 20px}.wmshop-hero:after{right:-12%;top:70%;font-size:110px}}
 @media(prefers-reduced-motion:reduce){.wmshop-nav{animation:none}.wmshop-card{transition:none}}
 
+
+/* Shorts: keep the comments panel above the video and scrollable on phones */
+.social-feed.shorts .social-post{overflow:hidden}
+.social-feed.shorts .social-post .social-comments{display:none;position:absolute;z-index:5;left:0;right:0;bottom:0;max-height:48%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(8,8,18,.97);border-top:1px solid #ffffff35;border-radius:16px 16px 0 0;padding:14px 14px max(14px,env(safe-area-inset-bottom));box-shadow:0 -12px 35px #0009}
+.social-feed.shorts .social-post .social-comments.open{display:block}
+.social-feed.shorts .social-post .social-comment{color:#fff;line-height:1.45;padding:10px 2px;border-top:1px solid #ffffff20;white-space:pre-wrap}
+.social-feed.shorts .social-post .social-comment-list{max-height:180px;overflow-y:auto;overscroll-behavior:contain}
+.social-feed.shorts .social-post .social-comments input{box-sizing:border-box;width:100%;min-height:42px;background:#24243c;color:#fff;border:1px solid #ffffff35;border-radius:10px;padding:10px;font-size:16px}
+.social-feed.shorts .social-post .social-comments button{min-height:40px;margin-top:6px;padding:8px 16px;background:#7737c8;color:#fff;border:0;border-radius:10px}
+.social-feed.shorts .social-post .social-comments .social-small{color:#d1d1e0;padding:8px 0}
 </style>
 </head>
 <body>
